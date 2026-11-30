@@ -1,4 +1,6 @@
 package com.blushbar.blushbar.entity;
 
-public class Cliente {
+public enum Rol {
+    CLIENTE,
+    ADMIN
 }

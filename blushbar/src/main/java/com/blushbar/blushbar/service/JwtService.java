@@ -1,0 +1,58 @@
+package com.blushbar.blushbar.service;
+
+import com.blushbar.blushbar.dto.TokenResponse;
+import com.blushbar.blushbar.entity.Usuario;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.jwt.JwsHeader;
+import org.springframework.security.oauth2.jwt.JwtClaimsSet;
+import org.springframework.security.oauth2.jwt.JwtEncoder;
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class JwtService {
+
+    private final JwtEncoder encoder;
+    private final String issuer;
+    private final String audience;
+    private final long ttlSeconds;
+
+    public JwtService(JwtEncoder encoder,
+                      @Value("${app.jwt.issuer}") String issuer,
+                      @Value("${app.jwt.audience}") String audience,
+                      @Value("${app.jwt.ttl-seconds}") long ttlSeconds) {
+        if (ttlSeconds <= 0 || ttlSeconds > 3600) {
+            throw new IllegalArgumentException("La duración del JWT debe estar entre 1 y 3600 segundos");
+        }
+        this.encoder = encoder;
+        this.issuer = issuer;
+        this.audience = audience;
+        this.ttlSeconds = ttlSeconds;
+    }
+
+    public TokenResponse generar(Usuario usuario) {
+        Instant ahora = Instant.now();
+
+        JwtClaimsSet claims = JwtClaimsSet.builder()
+                .issuer(issuer)                              // quién emite el token
+                .audience(List.of(audience))                 // para quién es
+                .subject(usuario.getId().toString())         // de quién es (id del usuario)
+                .issuedAt(ahora)                             // cuándo se creó
+                .expiresAt(ahora.plusSeconds(ttlSeconds))    // cuándo vence
+                .id(UUID.randomUUID().toString())            // id único del token
+                .claim("roles", List.of(usuario.getRol().name()))
+                .build();
+
+        JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
+
+        String token = encoder.encode(JwtEncoderParameters.from(header, claims))
+                .getTokenValue();
+
+        return new TokenResponse(token, "Bearer", ttlSeconds);
+    }
+}
