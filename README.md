@@ -191,7 +191,7 @@ Los errores se responden en formato **ProblemDetail** (estándar RFC 9457):
 
 ---
 
-## 👩‍💻 Autora
+## 👩‍💻 Autor
 
 **Adriana Marcela Reatigui Mateus**
-**Juliana Marcela Cañizarez **
+**Juliana Marcela Cañizares Marquez**
