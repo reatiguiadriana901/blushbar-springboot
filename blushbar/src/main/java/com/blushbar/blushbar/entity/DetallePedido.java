@@ -54,3 +54,4 @@ public class DetallePedido {
         return precioUnitario.multiply(BigDecimal.valueOf(cantidad));
     }
 }
+
