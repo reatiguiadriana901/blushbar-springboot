@@ -5,45 +5,52 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
+
+
 @Entity
-@Table(
-        name = "proveedores",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uk_proveedores_nit",
-                columnNames = "nit"
-        )
-)
+@Table(name = "detalle_pedido")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Proveedor {
-
+public class DetallePedido {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, length = 150)
-    private String nombre;
+    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @JoinColumn(name = "pedido_id")
+    private Pedido pedido;
 
-    @Column(nullable = false, length = 20)
-    private String nit;
+    @ManyToOne(fetch = FetchType.LAZY,optional = false)
+    @JoinColumn(name = "producto_id")
+    private Producto producto;
 
-    @Column(length = 20)
-    private String telefono;
+    @Column(nullable = false)
+    private Integer cantidad;
 
-    @Column(length = 254)
-    private String email;
+    @Column(nullable = false,precision = 19,scale=2)
+    private BigDecimal precioUnitario;
 
-    public Proveedor(String nombre, String nit, String telefono, String email) {
-        if (nombre == null || nombre.isBlank()) {
-            throw new IllegalArgumentException("El nombre del proveedor es obligatorio");
+    public DetallePedido(Pedido pedido, Producto producto, Integer cantidad) {
+        if (pedido == null || producto == null) {
+            throw new IllegalArgumentException("El pedido y producto son obligatorios");
         }
-        if (nit == null || nit.isBlank()) {
-            throw new IllegalArgumentException("El NIT del proveedor es obligatorio");
+        if (cantidad == null || cantidad <= 0) {
+            throw new IllegalArgumentException("La cantidad debe ser mayor a cero");
         }
 
-        this.nombre = nombre;
-        this.nit = nit;
-        this.telefono = telefono;
-        this.email = email;
+        this.precioUnitario = producto.getPrecio();
+
+        if (precioUnitario == null || precioUnitario.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("El precio unitario no puede ser negativo");
+        }
+
+        this.pedido = pedido;
+        this.producto = producto;
+        this.cantidad = cantidad;
+    }
+
+    public BigDecimal calcularImporte(){
+        return precioUnitario.multiply(BigDecimal.valueOf(cantidad));
     }
 }
